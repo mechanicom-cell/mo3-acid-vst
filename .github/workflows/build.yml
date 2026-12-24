@@ -12,14 +12,14 @@ permissions:
 jobs:
   build-macos:
     name: macOS Universal (Apple Silicon + Intel) VST3 & AU
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Clone JUCE 8.0.4
+      - name: Clone JUCE 8.0.15
         run: |
           if [ ! -f third_party/JUCE/CMakeLists.txt ]; then
-            git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git third_party/JUCE
+            git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE.git third_party/JUCE
           fi
 
       - name: Configure Universal macOS Build

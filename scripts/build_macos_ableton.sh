@@ -16,9 +16,9 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 if [ ! -f third_party/JUCE/CMakeLists.txt ]; then
-    echo "Cloning JUCE 8.0.4..."
+    echo "Cloning JUCE 8.0.15..."
     mkdir -p third_party
-    git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git third_party/JUCE
+    git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE.git third_party/JUCE
 fi
 
 echo "Configuring Universal macOS (arm64 + x86_64) Release build..."
