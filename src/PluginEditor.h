@@ -2,6 +2,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"
 #include "ui/TD3MOLookAndFeel.h"
+#include "ui/EvilAcidArt.h"
 #include "ui/ScopeComponent.h"
 #include "ui/SequencerComponent.h"
 #include <array>
@@ -208,6 +209,7 @@ private:
 
     // Cached panel rectangles for silkscreen borders
     juce::Rectangle<float> panelVco, panelVcf, panelEnv, panelMods;
+    float liveAccentGlow = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TD3MOAudioProcessorEditor)
 };

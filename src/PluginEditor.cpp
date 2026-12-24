@@ -135,7 +135,15 @@ void TD3MOAudioProcessorEditor::applySelectedTheme(td3mo::ui::ChassisTheme theme
 void TD3MOAudioProcessorEditor::timerCallback()
 {
     scope.refresh();
-    manualAccentBtn.setLedGlow(processor.getEngine().getAccentLed());
+    const float accGlow = processor.isManualAccentHeld()
+        ? 1.0f
+        : processor.getEngine().getAccentLed();
+    manualAccentBtn.setLedGlow(accGlow);
+    if (std::abs(accGlow - liveAccentGlow) > 0.02f)
+    {
+        liveAccentGlow = accGlow;
+        repaint(10, 2, 62, 60);
+    }
     sequencerPanel.refreshPlayhead();
 
     // Keep hardware switches synced with DAW automation / presets
@@ -168,22 +176,29 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(currentPalette.accentColor);
     g.fillRect(0.0f, headerRect.getBottom() - 2.5f, b.getWidth(), 2.5f);
 
-    // Hardware Branding: TD-3-MO "MODDED OUT"
+    // Custom Acid-Drip trim hanging beneath the header bar
+    td3mo::ui::drawHeaderAcidDrips(g, headerRect.getBottom() - 1.0f, b.getWidth(), currentPalette.accentColor);
+
+    // Original Reactive Evil Acid Face Emblem (eyes glow brighter crimson on Accent!)
+    td3mo::ui::drawEvilAcidFace(g, juce::Rectangle<float>(12.0f, 4.0f, 54.0f, 54.0f),
+                                currentPalette, liveAccentGlow, false);
+
+    // Original IP-Safe Hardware Branding: MO-3 ACID "MODDED OUT"
     g.setColour(juce::Colours::white);
-    g.setFont(juce::FontOptions(25.0f, juce::Font::bold));
-    g.drawText("TD-3-MO", 18, 7, 136, 30, juce::Justification::centredLeft, false);
+    g.setFont(juce::FontOptions(22.0f, juce::Font::bold));
+    g.drawText("MO-3 ACID", 70, 7, 122, 28, juce::Justification::centredLeft, false);
 
     // "MODDED OUT" pill badge
-    const juce::Rectangle<float> moBadge(148.0f, 13.0f, 88.0f, 19.0f);
+    const juce::Rectangle<float> moBadge(192.0f, 12.0f, 78.0f, 18.0f);
     g.setColour(currentPalette.accentColor);
     g.fillRoundedRectangle(moBadge, 3.0f);
     g.setColour(juce::Colours::white);
-    g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+    g.setFont(juce::FontOptions(9.0f, juce::Font::bold));
     g.drawText("MODDED OUT", moBadge, juce::Justification::centred, false);
 
     g.setColour(juce::Colours::white.withAlpha(0.65f));
-    g.setFont(juce::FontOptions(10.0f, juce::Font::plain));
-    g.drawText("ANALOG BASS LINE SYNTHESIZER", 18, 36, 230, 16, juce::Justification::centredLeft, false);
+    g.setFont(juce::FontOptions(9.8f, juce::Font::plain));
+    g.drawText("DEVIL-MOD ANALOG BASS LINE", 70, 36, 200, 16, juce::Justification::centredLeft, false);
 
     // Helper to draw silkscreened synth hardware module boxes
     auto drawModule = [&](const juce::Rectangle<float>& r, const char* title, const char* tag)
@@ -216,6 +231,15 @@ void TD3MOAudioProcessorEditor::paint(juce::Graphics& g)
     drawModule(panelEnv,  "ENVELOPE & SLIDE", "DEVIL MODS");
     drawModule(panelMods, "MODS & OUTPUT",    "MUFFLER");
 
+    // Subtle screen-printed Evil Acid Face watermark integrated into the VCF panel
+    {
+        juce::Graphics::ScopedSaveState clipGuard(g);
+        g.reduceClipRegion(panelVcf.reduced(2.0f).withTrimmedTop(22.0f).toNearestInt());
+        td3mo::ui::drawEvilAcidFace(g,
+                                    panelVcf.withTrimmedTop(30.0f).withSizeKeepingCentre(210.0f, 210.0f),
+                                    currentPalette, 0.0f, true);
+    }
+
     // Subtle footer hint
     g.setColour(currentPalette.textMuted);
     g.setFont(juce::FontOptions(9.5f, juce::Font::plain));
@@ -228,8 +252,8 @@ void TD3MOAudioProcessorEditor::resized()
     const int W = getWidth();
 
     // Header row (y = 0..62)
-    presetBox.setBounds(262, 16, 178, 28);
-    themeBox.setBounds(448, 16, 118, 28);
+    presetBox.setBounds(282, 16, 170, 28);
+    themeBox.setBounds(458, 16, 114, 28);
     scope.setBounds(584, 8, 354, 44);
     manualAccentBtn.setBounds(W - 124, 14, 108, 32);
 
