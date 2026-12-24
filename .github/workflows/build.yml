@@ -1,0 +1,89 @@
+name: Build TD-3-MO VST3 / AU (macOS Ableton Ready)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: macOS Universal (Apple Silicon + Intel) VST3 & AU
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone JUCE 8.0.4
+        run: |
+          if [ ! -f third_party/JUCE/CMakeLists.txt ]; then
+            git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git third_party/JUCE
+          fi
+
+      - name: Configure Universal macOS Build
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"
+
+      - name: Build VST3, AU & Standalone
+        run: cmake --build build --config Release --target TD3MO_VST3 TD3MO_AU TD3MO_Standalone --parallel
+
+      - name: Ad-Hoc Codesign Bundles & Validate AU for Ableton
+        run: |
+          codesign --force --deep --sign - build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3
+          codesign --force --deep --sign - build/TD3MO_artefacts/Release/AU/TD-3-MO.component
+          codesign --force --deep --sign - build/TD3MO_artefacts/Release/Standalone/TD-3-MO.app
+          lipo -info build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3/Contents/MacOS/TD-3-MO
+          # Install AU temporarily and run Apple auval validation
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/TD3MO_artefacts/Release/AU/TD-3-MO.component ~/Library/Audio/Plug-Ins/Components/
+          auval -v aumu Td3M AgAv
+
+      - name: Package Ableton-Ready macOS Bundle
+        run: |
+          mkdir -p dist/TD-3-MO-macOS-Ableton
+          cp -R build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3 dist/TD-3-MO-macOS-Ableton/
+          cp -R build/TD3MO_artefacts/Release/AU/TD-3-MO.component dist/TD-3-MO-macOS-Ableton/
+          cp -R build/TD3MO_artefacts/Release/Standalone/TD-3-MO.app dist/TD-3-MO-macOS-Ableton/
+          cp scripts/Install-for-Ableton.command dist/TD-3-MO-macOS-Ableton/
+          chmod +x dist/TD-3-MO-macOS-Ableton/Install-for-Ableton.command
+
+      - name: Upload macOS Ableton-Ready VST3 & AU
+        uses: actions/upload-artifact@v4
+        with:
+          name: TD-3-MO-macOS-Universal-Ableton-Ready
+          path: dist/TD-3-MO-macOS-Ableton/
+
+  build-windows-linux:
+    strategy:
+      matrix:
+        os: [ windows-2022, ubuntu-24.04 ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone JUCE 8.0.4
+        shell: bash
+        run: |
+          if [ ! -f third_party/JUCE/CMakeLists.txt ]; then
+            git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git third_party/JUCE
+          fi
+
+      - name: Install Linux Dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype-dev libcurl4-openssl-dev libgl1-mesa-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3 & Standalone
+        run: cmake --build build --config Release --target TD3MO_VST3 TD3MO_Standalone --parallel
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TD-3-MO-${{ matrix.os }}
+          path: build/TD3MO_artefacts/Release/
