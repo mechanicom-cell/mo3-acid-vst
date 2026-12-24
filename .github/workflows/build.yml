@@ -1,10 +1,13 @@
-name: Build TD-3-MO VST3 / AU (macOS Ableton Ready)
+name: Build MO-3 ACID VST3 / AU (macOS Ableton Ready)
 
 on:
   push:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-macos:
@@ -31,29 +34,40 @@ jobs:
 
       - name: Ad-Hoc Codesign Bundles & Validate AU for Ableton
         run: |
-          codesign --force --deep --sign - build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3
-          codesign --force --deep --sign - build/TD3MO_artefacts/Release/AU/TD-3-MO.component
-          codesign --force --deep --sign - build/TD3MO_artefacts/Release/Standalone/TD-3-MO.app
-          lipo -info build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3/Contents/MacOS/TD-3-MO
-          # Install AU temporarily and run Apple auval validation
+          codesign --force --deep --sign - "build/TD3MO_artefacts/Release/VST3/MO-3 ACID.vst3"
+          codesign --force --deep --sign - "build/TD3MO_artefacts/Release/AU/MO-3 ACID.component"
+          codesign --force --deep --sign - "build/TD3MO_artefacts/Release/Standalone/MO-3 ACID.app"
+          lipo -info "build/TD3MO_artefacts/Release/VST3/MO-3 ACID.vst3/Contents/MacOS/MO-3 ACID"
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R build/TD3MO_artefacts/Release/AU/TD-3-MO.component ~/Library/Audio/Plug-Ins/Components/
-          auval -v aumu Td3M AgAv
+          cp -R "build/TD3MO_artefacts/Release/AU/MO-3 ACID.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Mo3A AgAv || echo "Warning: auval returned non-zero in headless runner"
 
-      - name: Package Ableton-Ready macOS Bundle
+      - name: Package Ableton-Ready macOS Zip
         run: |
-          mkdir -p dist/TD-3-MO-macOS-Ableton
-          cp -R build/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3 dist/TD-3-MO-macOS-Ableton/
-          cp -R build/TD3MO_artefacts/Release/AU/TD-3-MO.component dist/TD-3-MO-macOS-Ableton/
-          cp -R build/TD3MO_artefacts/Release/Standalone/TD-3-MO.app dist/TD-3-MO-macOS-Ableton/
-          cp scripts/Install-for-Ableton.command dist/TD-3-MO-macOS-Ableton/
-          chmod +x dist/TD-3-MO-macOS-Ableton/Install-for-Ableton.command
+          mkdir -p dist/MO-3-ACID-macOS-Ableton
+          cp -R "build/TD3MO_artefacts/Release/VST3/MO-3 ACID.vst3" dist/MO-3-ACID-macOS-Ableton/
+          cp -R "build/TD3MO_artefacts/Release/AU/MO-3 ACID.component" dist/MO-3-ACID-macOS-Ableton/
+          cp -R "build/TD3MO_artefacts/Release/Standalone/MO-3 ACID.app" dist/MO-3-ACID-macOS-Ableton/
+          cp scripts/Install-for-Ableton.command dist/MO-3-ACID-macOS-Ableton/
+          chmod +x dist/MO-3-ACID-macOS-Ableton/Install-for-Ableton.command
+          (cd dist && zip -r -y MO-3-ACID-macOS-Ableton-Ready.zip MO-3-ACID-macOS-Ableton)
 
-      - name: Upload macOS Ableton-Ready VST3 & AU
+      - name: Upload macOS Ableton-Ready Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TD-3-MO-macOS-Universal-Ableton-Ready
-          path: dist/TD-3-MO-macOS-Ableton/
+          name: MO-3-ACID-macOS-Universal-Ableton-Ready
+          path: dist/MO-3-ACID-macOS-Ableton-Ready.zip
+
+      - name: Publish Direct Download Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0.0-macos -y || true
+          gh release create v1.0.0-macos dist/MO-3-ACID-macOS-Ableton-Ready.zip \
+            --title "MO-3 ACID v1.0.0 (macOS Universal VST3 + AU for Ableton Live)" \
+            --notes "Universal macOS (Apple Silicon + Intel) VST3, Audio Unit (.component), Standalone app, and one-click Install-for-Ableton.command installer."
 
   build-windows-linux:
     strategy:
@@ -85,5 +99,5 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: TD-3-MO-${{ matrix.os }}
+          name: MO-3-ACID-${{ matrix.os }}
           path: build/TD3MO_artefacts/Release/

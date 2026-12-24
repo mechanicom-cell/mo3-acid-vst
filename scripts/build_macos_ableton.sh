@@ -27,25 +27,26 @@ cmake -B build-macos \
     -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"
 
-echo "Building TD-3-MO VST3, AU, and Standalone..."
+echo "Building MO-3 ACID VST3, AU, and Standalone..."
 cmake --build build-macos --config Release --target TD3MO_VST3 TD3MO_AU TD3MO_Standalone --parallel
 
-VST3_SRC="build-macos/TD3MO_artefacts/Release/VST3/TD-3-MO.vst3"
-AU_SRC="build-macos/TD3MO_artefacts/Release/AU/TD-3-MO.component"
+VST3_SRC="build-macos/TD3MO_artefacts/Release/VST3/MO-3 ACID.vst3"
+AU_SRC="build-macos/TD3MO_artefacts/Release/AU/MO-3 ACID.component"
 
 VST3_DEST="$HOME/Library/Audio/Plug-Ins/VST3"
 AU_DEST="$HOME/Library/Audio/Plug-Ins/Components"
 mkdir -p "$VST3_DEST" "$AU_DEST"
 
-rm -rf "$VST3_DEST/TD-3-MO.vst3" "$AU_DEST/TD-3-MO.component"
+rm -rf "$VST3_DEST/MO-3 ACID.vst3" "$AU_DEST/MO-3 ACID.component"
 cp -R "$VST3_SRC" "$VST3_DEST/"
 cp -R "$AU_SRC" "$AU_DEST/"
 
-codesign --force --deep --sign - "$VST3_DEST/TD-3-MO.vst3"
-codesign --force --deep --sign - "$AU_DEST/TD-3-MO.component"
+codesign --force --deep --sign - "$VST3_DEST/MO-3 ACID.vst3"
+codesign --force --deep --sign - "$AU_DEST/MO-3 ACID.component"
+killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 echo ""
-echo "Installed TD-3-MO Universal VST3 & AU for Ableton Live!"
-echo "  VST3: $VST3_DEST/TD-3-MO.vst3"
-echo "  AU:   $AU_DEST/TD-3-MO.component"
-echo "Open Ableton Live -> Plug-Ins -> Rescan -> Antigravity Audio -> TD-3-MO."
+echo "Installed MO-3 ACID Universal VST3 & AU for Ableton Live!"
+echo "  VST3: $VST3_DEST/MO-3 ACID.vst3"
+echo "  AU:   $AU_DEST/MO-3 ACID.component"
+echo "Open Ableton Live -> Plug-Ins -> Rescan -> Antigravity Audio -> MO-3 ACID."
